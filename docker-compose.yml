@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database for Course Data
+  postgres:
+    image: postgres:16-alpine
+    container_name: course-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: course_db
+      POSTGRES_USER: course_user
+      POSTGRES_PASSWORD: course_pass
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./src/main/resources/schema-postgresql.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./src/main/resources/data.sql:/docker-entrypoint-initdb.d/02-data.sql:ro
+    networks:
+      - course-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U course_user -d course_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+networks:
+  course-network:
+    driver: bridge
+    name: course-batch-network
+
+volumes:
+  postgres_data:
+    name: course_postgres_data
+  pgadmin_data:
+    name: course_pgadmin_data
+  prometheus_data:
+    name: course_prometheus_data
+  grafana_data:
+    name: course_grafana_data
+  app_logs:
+    name: course_app_logs
